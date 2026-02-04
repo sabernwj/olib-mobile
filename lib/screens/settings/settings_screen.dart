@@ -19,7 +19,7 @@ import '../../theme/app_colors.dart';
 import '../../widgets/domain_selector.dart';
 import '../../l10n/app_localizations.dart';
 import '../../utils/file_utils.dart';
-import '../../utils/locale_utils.dart';
+import '../../utils/locale_utils.dart' hide getLocaleKey, parseLocaleKey;
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
