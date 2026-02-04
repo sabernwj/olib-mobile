@@ -19,12 +19,7 @@ class UpdateService {
   static String? latestVersion;
   static String? downloadUrl;
   static Map<String, String>? changelog;
-  static bool forceUpdate = false;
   static bool hasUpdate = false;
-  
-  /// Flag to indicate app is blocked due to force update
-  /// When true, search and download features should be disabled
-  static bool isBlocked = false;
   
   /// Check for updates (non-blocking, silent on errors)
   static Future<bool> checkForUpdate({bool force = false}) async {
@@ -48,7 +43,6 @@ class UpdateService {
       final data = json.decode(response.body) as Map<String, dynamic>;
       latestVersion = data['version'] as String?;
       downloadUrl = data['url'] as String?;
-      forceUpdate = data['force_update'] as bool? ?? false;
       
       // Parse changelog
       if (data['changelog'] != null) {
@@ -153,35 +147,31 @@ class UpdateService {
     
     if (update) {
       final log = getChangelog(isZh ? 'zh' : 'en');
+      final message = log.isEmpty
+          ? (isZh
+              ? '新版本 $latestVersion 已发布。'
+              : 'Version $latestVersion is available.')
+          : (isZh
+              ? '新版本 $latestVersion 已发布\n\n$log'
+              : 'Version $latestVersion is available\n\n$log');
       
       showDialog(
         context: context,
-        barrierDismissible: !forceUpdate,
         builder: (ctx) => AlertDialog(
-          title: Text(forceUpdate 
-              ? (isZh ? '必须更新' : 'Update Required')
-              : (isZh ? '发现新版本' : 'Update Available')),
-          content: Text(forceUpdate
-              ? (isZh 
-                  ? '发现新版本 $latestVersion\n\n$log\n\n当前版本已不可用。'
-                  : 'New version $latestVersion\n\n$log\n\nThis version is no longer supported.')
-              : (isZh 
-                  ? '新版本 $latestVersion 已发布\n\n$log'
-                  : 'Version $latestVersion is available\n\n$log')),
+          title: Text(isZh ? '发现新版本' : 'Update Available'),
+          content: Text(message),
           actions: [
-            if (!forceUpdate)
-              TextButton(
-                onPressed: () {
-                  dismissUpdate();
-                  Navigator.of(ctx).pop();
-                },
-                child: Text(isZh ? '稍后更新' : 'Later'),
-              ),
+            TextButton(
+              onPressed: () {
+                dismissUpdate();
+                Navigator.of(ctx).pop();
+              },
+              child: Text(isZh ? '稍后更新' : 'Later'),
+            ),
             ElevatedButton(
               onPressed: () {
-                if (!forceUpdate) Navigator.of(ctx).pop();
+                Navigator.of(ctx).pop();
                 if (downloadUrl != null) {
-                  // Use url_launcher
                   _launchUpdateUrl();
                 }
               },

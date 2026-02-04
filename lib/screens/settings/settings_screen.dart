@@ -1,19 +1,14 @@
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
-import 'package:share_plus/share_plus.dart';
-import 'package:awesome_dialog/awesome_dialog.dart';
-import 'package:package_info_plus/package_info_plus.dart';
-import 'package:file_picker/file_picker.dart';
 import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/settings_provider.dart';
-import '../../providers/ad_provider.dart';
-import '../../services/ad_service.dart';
 import '../../services/update_service.dart';
 import '../../widgets/gradient_app_bar.dart';
-import '../../widgets/banner_ad.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/domain_selector.dart';
@@ -32,9 +27,8 @@ class SettingsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: GradientAppBar(title: AppLocalizations.of(context).get('settings')),
-      body: BottomBannerAd(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
         children: [
           // User Profile Section
           if (user != null)
@@ -174,7 +168,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           
-            const SizedBox(height: 24),
+          const SizedBox(height: 24),
 
           // Update Section
           Text(
@@ -202,12 +196,6 @@ class SettingsScreen extends ConsumerWidget {
           ),
           
           const SizedBox(height: 24),
-
-          // Ad-Free Section (only on mobile)
-          if (AdService.isMobilePlatform) ...[
-            _buildAdFreeSection(context, ref),
-            const SizedBox(height: 24),
-          ],
 
           // Theme Section
           Text(
@@ -343,143 +331,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
         ],
-        ),
       ),
-    );
-  }
-
-  Widget _buildAdFreeSection(BuildContext context, WidgetRef ref) {
-    final adFreeState = ref.watch(adFreeProvider);
-    final isZh = isZhLocale(context);
-    final locale = Localizations.localeOf(context).languageCode;
-    
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          isZh ? '广告' : 'Ads',
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        const SizedBox(height: 8),
-        Card(
-          child: Column(
-            children: [
-              // Ad-free status
-              ListTile(
-                leading: Icon(
-                  adFreeState.isAdFree ? Icons.verified : Icons.ads_click,
-                  color: adFreeState.isAdFree ? Colors.green : AppColors.textSecondary,
-                ),
-                title: Text(isZh ? '免广告状态' : 'Ad-Free Status'),
-                subtitle: Text(
-                  adFreeState.isAdFree
-                      ? (isZh 
-                          ? '剩余: ${adFreeState.getRemainingString(locale)}' 
-                          : 'Remaining: ${adFreeState.getRemainingString(locale)}')
-                      : (isZh ? '观看广告可免除广告' : 'Watch ads to remove ads'),
-                ),
-                trailing: adFreeState.isAdFree
-                    ? Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.green.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          isZh ? '已激活' : 'Active',
-                          style: const TextStyle(
-                            color: Colors.green,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      )
-                    : null,
-              ),
-              const Divider(height: 1),
-              // Watch ad button
-              ListTile(
-                leading: const Icon(Icons.play_circle_outline, color: AppColors.primary),
-                title: Text(isZh ? '观看广告' : 'Watch Ad'),
-                subtitle: Text(
-                  AdService.getNextRewardDescription(locale),
-                  style: TextStyle(
-                    color: adFreeState.todayWatchCount >= 3 
-                        ? AppColors.textSecondary 
-                        : AppColors.primary,
-                  ),
-                ),
-                trailing: adFreeState.todayWatchCount >= 3
-                    ? Icon(Icons.check_circle, color: Colors.green)
-                    : const Icon(Icons.chevron_right),
-                onTap: adFreeState.todayWatchCount >= 3
-                    ? null
-                    : () => _showRewardedAd(context, ref, isZh),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-  
-  void _showRewardedAd(BuildContext context, WidgetRef ref, bool isZh) {
-    // Show loading dialog
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        content: Row(
-          children: [
-            const CircularProgressIndicator(),
-            const SizedBox(width: 16),
-            Text(isZh ? '加载广告中...' : 'Loading ad...'),
-          ],
-        ),
-      ),
-    );
-    
-    AdService.showRewardedAd(
-      onComplete: () async {
-        Navigator.of(context).pop(); // Close loading
-        
-        final granted = await ref.read(adFreeProvider.notifier).grantAdFreeTime();
-        
-        if (context.mounted) {
-          final hours = granted.inHours;
-          final minutes = granted.inMinutes % 60;
-          String timeStr;
-          if (isZh) {
-            timeStr = hours > 0 ? '$hours小时' : '$minutes分钟';
-          } else {
-            timeStr = hours > 0 ? '$hours hours' : '$minutes minutes';
-          }
-          
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                isZh 
-                    ? '🎉 获得 $timeStr 免广告时间！' 
-                    : '🎉 You got $timeStr ad-free!',
-              ),
-              backgroundColor: Colors.green,
-            ),
-          );
-        }
-      },
-      onSkipped: () {
-        Navigator.of(context).pop(); // Close loading
-        
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                isZh ? '广告未完成观看' : 'Ad was not completed',
-              ),
-            ),
-          );
-        }
-      },
     );
   }
 

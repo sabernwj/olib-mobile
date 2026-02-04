@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dropdown_button2/dropdown_button2.dart';
-import 'package:awesome_dialog/awesome_dialog.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../providers/books_provider.dart';
 import '../../providers/zlibrary_provider.dart';
 import '../../models/book.dart';
@@ -15,7 +13,6 @@ import '../../routes/app_routes.dart';
 import '../../l10n/app_localizations.dart';
 import '../../constants/search_filters.dart';
 import '../../theme/app_colors.dart';
-import '../../services/update_service.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
@@ -120,33 +117,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   void _performSearch() {
     if (_searchController.text.trim().isEmpty) return;
-    
-    // Check if app is blocked due to force update
-    if (UpdateService.isBlocked) {
-      final locale = Localizations.localeOf(context).languageCode;
-      final isZh = locale == 'zh';
-      
-      AwesomeDialog(
-        context: context,
-        dialogType: DialogType.warning,
-        animType: AnimType.bottomSlide,
-        title: isZh ? '功能已禁用' : 'Feature Disabled',
-        desc: isZh 
-            ? '当前版本已过期，请更新到最新版本后使用搜索功能。'
-            : 'This version is outdated. Please update to use search.',
-        btnOkText: isZh ? '立即更新' : 'Update Now',
-        btnOkColor: AppColors.primary,
-        btnOkOnPress: () {
-          if (UpdateService.downloadUrl != null) {
-            launchUrl(
-              Uri.parse(UpdateService.downloadUrl!),
-              mode: LaunchMode.externalApplication,
-            );
-          }
-        },
-      ).show();
-      return;
-    }
     
     setState(() {
       _currentSearch = SearchParams(

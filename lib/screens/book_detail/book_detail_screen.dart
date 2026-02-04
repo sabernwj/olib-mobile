@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:cached_network_image/cached_network_image.dart';
-import 'package:open_filex/open_filex.dart';
 import 'package:awesome_dialog/awesome_dialog.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:open_filex/open_filex.dart';
 import '../../models/book.dart';
 import '../../providers/books_provider.dart';
 import '../../providers/download_provider.dart';
@@ -11,7 +10,6 @@ import '../../providers/domain_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../l10n/app_localizations.dart';
-import '../../services/update_service.dart';
 import '../../routes/app_routes.dart';
 import '../similar/similar_books_screen.dart';
 import '../reader/reader_screen.dart';
@@ -105,33 +103,6 @@ class BookDetailScreen extends ConsumerWidget {
                           onPressed: isDownloading
                               ? null
                               : () async {
-                                  // Check if app is blocked due to force update
-                                  if (UpdateService.isBlocked && !isCompleted) {
-                                    final locale = Localizations.localeOf(context).languageCode;
-                                    final isZh = locale == 'zh';
-                                    
-                                    AwesomeDialog(
-                                      context: context,
-                                      dialogType: DialogType.warning,
-                                      animType: AnimType.bottomSlide,
-                                      title: isZh ? '功能已禁用' : 'Feature Disabled',
-                                      desc: isZh 
-                                          ? '当前版本已过期，请更新到最新版本后使用下载功能。'
-                                          : 'This version is outdated. Please update to use download.',
-                                      btnOkText: isZh ? '立即更新' : 'Update Now',
-                                      btnOkColor: AppColors.primary,
-                                      btnOkOnPress: () {
-                                        if (UpdateService.downloadUrl != null) {
-                                          launchUrl(
-                                            Uri.parse(UpdateService.downloadUrl!),
-                                            mode: LaunchMode.externalApplication,
-                                          );
-                                        }
-                                      },
-                                    ).show();
-                                    return;
-                                  }
-                                  
                                   if (isCompleted && downloadTask?.filePath != null) {
                                     OpenFilex.open(downloadTask!.filePath!);
                                   } else {

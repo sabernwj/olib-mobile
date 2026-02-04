@@ -17,16 +17,12 @@ import 'screens/settings/settings_screen.dart';
 import 'screens/similar/similar_books_screen.dart';
 import 'screens/reader/reader_screen.dart';
 import 'services/hive_service.dart';
-import 'services/ad_service.dart';
 import 'l10n/app_localizations.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await HiveService.init();
-  
-  // Initialize Unity Ads (non-blocking)
-  AdService.init();
-  
+
   runApp(
     const ProviderScope(
       child: MyApp(),

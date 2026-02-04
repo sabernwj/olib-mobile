@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:awesome_dialog/awesome_dialog.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../providers/auth_provider.dart';
 import '../../routes/app_routes.dart';
@@ -47,59 +47,34 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     
     final locale = Localizations.localeOf(context).languageCode;
     final isZh = locale == 'zh';
-    final changelog = UpdateService.getChangelog(isZh ? 'zh' : 'en');
     
-    if (UpdateService.forceUpdate) {
-      // Set blocked flag
-      UpdateService.isBlocked = true;
-      
-      // Force update - show warning dialog
-      AwesomeDialog(
-        context: context,
-        dialogType: DialogType.warning,
-        animType: AnimType.bottomSlide,
-        dismissOnTouchOutside: false,
-        dismissOnBackKeyPress: false,
-        title: isZh ? '必须更新' : 'Update Required',
-        desc: isZh 
-            ? '发现新版本 ${UpdateService.latestVersion}\n\n$changelog\n\n当前版本已不可用，搜索和下载功能已禁用。'
-            : 'New version ${UpdateService.latestVersion}\n\n$changelog\n\nThis version is no longer supported. Search and download are disabled.',
-        btnOkText: isZh ? '立即更新' : 'Update Now',
-        btnOkColor: AppColors.primary,
-        btnOkOnPress: () {
-          if (UpdateService.downloadUrl != null) {
-            launchUrl(
-              Uri.parse(UpdateService.downloadUrl!),
-              mode: LaunchMode.externalApplication,
-            );
-          }
-        },
-      ).show();
-    } else {
-      // Normal update - just show info snackbar
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            isZh 
-                ? '发现新版本 ${UpdateService.latestVersion}' 
-                : 'New version ${UpdateService.latestVersion} available',
-          ),
-          action: SnackBarAction(
-            label: isZh ? '更新' : 'Update',
-            onPressed: () {
-              if (UpdateService.downloadUrl != null) {
-                launchUrl(
-                  Uri.parse(UpdateService.downloadUrl!),
-                  mode: LaunchMode.externalApplication,
-                );
-              }
-            },
-          ),
-          backgroundColor: AppColors.primary,
-          behavior: SnackBarBehavior.floating,
+    if (UpdateService.isVersionDismissed()) return;
+    
+    // Normal update - just show info snackbar
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isZh 
+              ? '发现新版本 ${UpdateService.latestVersion}' 
+              : 'New version ${UpdateService.latestVersion} available',
         ),
-      );
-    }
+        action: SnackBarAction(
+          label: isZh ? '更新' : 'Update',
+          onPressed: () {
+            if (UpdateService.downloadUrl != null) {
+              launchUrl(
+                Uri.parse(UpdateService.downloadUrl!),
+                mode: LaunchMode.externalApplication,
+              );
+            }
+          },
+        ),
+        backgroundColor: AppColors.primary,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+    
+    UpdateService.dismissUpdate();
   }
 
   Future<void> _checkLastAccount() async {

@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:awesome_dialog/awesome_dialog.dart';
 import '../../providers/books_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/update_service.dart';
@@ -142,35 +140,7 @@ class _HomeTabState extends ConsumerState<_HomeTab> {
 
     final locale = Localizations.localeOf(context).languageCode;
     final isZh = locale == 'zh';
-    final changelog = UpdateService.getChangelog(isZh ? 'zh' : 'en');
-
-    if (UpdateService.forceUpdate) {
-      // Set blocked flag to disable features
-      UpdateService.isBlocked = true;
-
-      // Force update - show dismissable dialog that just redirects
-      AwesomeDialog(
-        context: context,
-        dialogType: DialogType.warning,
-        animType: AnimType.bottomSlide,
-        dismissOnTouchOutside: false,
-        dismissOnBackKeyPress: false,
-        title: isZh ? '必须更新' : 'Update Required',
-        desc: isZh
-            ? '发现新版本 ${UpdateService.latestVersion}\n\n$changelog\n\n当前版本已不可用，搜索和下载功能已禁用。'
-            : 'New version ${UpdateService.latestVersion}\n\n$changelog\n\nThis version is no longer supported. Search and download are disabled.',
-        btnOkText: isZh ? '立即更新' : 'Update Now',
-        btnOkColor: AppColors.primary,
-        btnOkOnPress: () {
-          if (UpdateService.downloadUrl != null) {
-            launchUrl(
-              Uri.parse(UpdateService.downloadUrl!),
-              mode: LaunchMode.externalApplication,
-            );
-          }
-        },
-      ).show();
-    } else if (!UpdateService.isVersionDismissed()) {
+    if (!UpdateService.isVersionDismissed()) {
       // Normal update - show snackbar (non-intrusive)
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
